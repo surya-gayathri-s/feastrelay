@@ -1,0 +1,285 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+  /* Deep obsidian / charcoal surfaces */
+  --color-obsidian-950: #060908;
+  --color-obsidian-900: #090d0b;
+  --color-obsidian-850: #0d1310;
+  --color-obsidian-800: #111815;
+  --color-obsidian-750: #151e1a;
+  --color-obsidian-700: #1a2520;
+  --color-obsidian-border: #223029;
+
+  /* Glowing emerald accents */
+  --color-emerald-glow: #34d399;
+  --color-emerald-500: #10b981;
+  --color-emerald-600: #059669;
+  --color-emerald-950: #052e21;
+
+  /* Festive amber / gold accents */
+  --color-gold-300: #fcd34d;
+  --color-gold-400: #fbbf24;
+  --color-gold-500: #f59e0b;
+  --color-gold-600: #d97706;
+  --color-gold-950: #2a1a05;
+
+  /* Crisp crimson urgency */
+  --color-crimson-300: #fca5a5;
+  --color-crimson-400: #f87171;
+  --color-crimson-500: #ef4444;
+  --color-crimson-600: #dc2626;
+  --color-crimson-950: #2c0b0e;
+
+  /* Ink neutrals for dark mode */
+  --color-ink: #f2f7f4;
+  --color-ink-muted: #9eb0a6;
+  --color-ink-soft: #6b7f74;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-obsidian-900);
+    color: var(--color-ink);
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: #090d0b;
+    background-image:
+      radial-gradient(circle at 14% -4%, rgba(16, 185, 129, 0.14), transparent 36%),
+      radial-gradient(circle at 86% 6%, rgba(245, 158, 11, 0.1), transparent 34%),
+      radial-gradient(circle at 50% 100%, rgba(16, 185, 129, 0.06), transparent 45%);
+    background-attachment: fixed;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* Glassmorphic dark card */
+.glass-card {
+  background: linear-gradient(180deg, rgba(20, 29, 25, 0.84) 0%, rgba(14, 20, 17, 0.9) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 1px 0 0 rgba(255, 255, 255, 0.05) inset,
+    0 16px 40px -24px rgba(0, 0, 0, 0.85);
+}
+
+.glass-card-hover {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.glass-card-hover:hover {
+  transform: translateY(-2px);
+  border-color: rgba(52, 211, 153, 0.28);
+  box-shadow:
+    0 1px 0 0 rgba(255, 255, 255, 0.08) inset,
+    0 20px 44px -20px rgba(0, 0, 0, 0.92),
+    0 0 28px -14px rgba(16, 185, 129, 0.25);
+}
+
+/* Hero dark ambient mesh + subtle grid */
+.hero-obsidian {
+  background-color: #090d0b;
+  background-image:
+    radial-gradient(circle at 80% 18%, rgba(245, 158, 11, 0.16), transparent 40%),
+    radial-gradient(circle at 12% 75%, rgba(16, 185, 129, 0.18), transparent 46%),
+    linear-gradient(rgba(52, 211, 153, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(52, 211, 153, 0.035) 1px, transparent 1px);
+  background-size: auto, auto, 42px 42px, 42px 42px;
+}
+
+/* Glowing AI Smart Match badge shimmer */
+@keyframes aiShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.ai-match-badge {
+  background: linear-gradient(90deg,
+      rgba(245, 158, 11, 0.14) 0%,
+      rgba(52, 211, 153, 0.18) 50%,
+      rgba(245, 158, 11, 0.14) 100%);
+  background-size: 220% 100%;
+  animation: aiShimmer 5.5s linear infinite;
+  border: 1px solid rgba(251, 191, 36, 0.36);
+  box-shadow: 0 0 18px -6px rgba(245, 158, 11, 0.4);
+}
+
+/* Gentle pulsing beacon dots */
+@keyframes gentlePulse {
+
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.45;
+    transform: scale(1.28);
+  }
+}
+
+.pulse-dot {
+  animation: gentlePulse 1.7s ease-in-out infinite;
+}
+
+/* Map pin expanding sonar ring */
+@keyframes sonarRing {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.9;
+  }
+
+  100% {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+
+.sonar-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sonarRing 2.1s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+}
+
+.sonar-ring-fast {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sonarRing 1.35s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+}
+
+/* Animated dashed route line on Rescue Map */
+@keyframes routeDash {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+.route-flow {
+  stroke-dasharray: 6 5;
+  animation: routeDash 1.15s linear infinite;
+}
+
+/* Radar sweep rotation */
+@keyframes radarSweep {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.radar-sweep {
+  transform-origin: 50% 50%;
+  animation: radarSweep 11s linear infinite;
+}
+
+/* Entrance fade */
+@keyframes slideUpFade {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-enter {
+  animation: slideUpFade 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Highlight ring for newly posted or map-selected card */
+@keyframes highlightRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.72), 0 0 36px -8px rgba(16, 185, 129, 0.45);
+  }
+
+  65% {
+    box-shadow: 0 0 0 10px rgba(251, 191, 36, 0), 0 0 42px -10px rgba(16, 185, 129, 0.35);
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 rgba(251, 191, 36, 0), 0 0 26px -12px rgba(251, 191, 36, 0.35);
+  }
+}
+
+.highlight-new {
+  border-color: rgba(251, 191, 36, 0.78) !important;
+  animation: highlightRing 1.3s ease-out 2;
+}
+
+/* Celebratory dispatch burst particles */
+@keyframes burstPop {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.5);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx), var(--ty)) scale(1.1);
+  }
+}
+
+.burst-particle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  pointer-events: none;
+  animation: burstPop 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Dark scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #090d0b;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #223029;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #2f4339;
+}
+
+/* Styled range input */
+input[type="range"] {
+  accent-color: #10b981;
+}
