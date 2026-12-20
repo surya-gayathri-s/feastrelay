@@ -15,6 +15,24 @@ import {
 } from './lib/storage';
 import { computeImpactMetrics, getLiveDonationMetrics } from './lib/aiAnalyzer';
 
+// AWS Lambda Function URL (trailing slash ഒഴിവാക്കിയത്)
+const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  'https://zouwk5n3y5hq3iencrvagonvjm0nqqbo.lambda-url.eu-north-1.on.aws'
+).replace(/\/+$/, '');
+
+async function syncItemToCloud(item, recordType) {
+  try {
+    await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...item, recordType })
+    });
+  } catch (err) {
+    console.warn('Cloud sync failed (saved locally):', err);
+  }
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState('relay');
   const [relayFilter, setRelayFilter] = useState('all');
@@ -25,7 +43,32 @@ export default function App() {
   const [celebratingId, setCelebratingId] = useState(null);
   const [toast, setToast] = useState(null);
 
-  // Sync state to localStorage
+  // ആപ്പ് തുറക്കുമ്പോൾ DynamoDB-യിൽ നിന്ന് ഡാറ്റ ലോഡ് ചെയ്യുക
+  useEffect(() => {
+    let active = true;
+    async function loadFromCloud() {
+      try {
+        const res = await fetch(API_URL);
+        if (!res.ok) return;
+        const items = await res.json();
+        if (!Array.isArray(items) || items.length === 0 || !active) return;
+
+        const cloudDonations = items.filter((item) => item.recordType === 'donation');
+        const cloudNeeds = items.filter((item) => item.recordType === 'need');
+
+        if (cloudDonations.length > 0) setDonations(cloudDonations);
+        if (cloudNeeds.length > 0) setNeeds(cloudNeeds);
+      } catch (err) {
+        console.warn('Using localStorage fallback:', err);
+      }
+    }
+    loadFromCloud();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Sync state to localStorage (offline fallback)
   useEffect(() => {
     saveDonations(donations);
   }, [donations]);
@@ -95,6 +138,7 @@ export default function App() {
 
   function handlePostDonation(newDonation) {
     setDonations((prev) => [newDonation, ...prev]);
+    syncItemToCloud(newDonation, 'donation');
     setRelayFilter('all');
     setActiveTab('relay');
     setHighlightedId(newDonation.id);
@@ -107,94 +151,86 @@ export default function App() {
   function handleDispatchRelay(id, bestMatch) {
     const target = donations.find((d) => d.id === id);
     const shelterName = bestMatch?.need?.organization || 'nearest shelter';
-    setDonations((prev) =>
-      prev.map((d) =>
-        d.id === id
-          ? {
-              ...d,
-              status: 'claimed',
-              claimedBy: `Relay → ${shelterName}`,
-              dispatchedTo: bestMatch?.need?.id || null,
-              claimedAt: Date.now()
-            }
-          : d
-      )
-    );
-    setCelebratingId(id);
-    setHighlightedId(id);
     if (target) {
+      const updated = {
+        ...target,
+        status: 'claimed',
+        claimedBy: `Relay → ${shelterName}`,
+        dispatchedTo: bestMatch?.need?.id || null,
+        claimedAt: Date.now()
+      };
+      setDonations((prev) => prev.map((d) => (d.id === id ? updated : d)));
+      syncItemToCloud(updated, 'donation');
       showToast(
         `Relay dispatched! "${target.title}" routed to ${shelterName} (${bestMatch?.distanceKm ?? '—'} km).`,
         'dispatch'
       );
     }
+    setCelebratingId(id);
+    setHighlightedId(id);
   }
 
   function handleClaimDonation(id) {
     const target = donations.find((d) => d.id === id);
-    setDonations((prev) =>
-      prev.map((d) =>
-        d.id === id
-          ? {
-              ...d,
-              status: 'claimed',
-              claimedBy: 'You (Volunteer)',
-              claimedAt: Date.now()
-            }
-          : d
-      )
-    );
     if (target) {
+      const updated = {
+        ...target,
+        status: 'claimed',
+        claimedBy: 'You (Volunteer)',
+        claimedAt: Date.now()
+      };
+      setDonations((prev) => prev.map((d) => (d.id === id ? updated : d)));
+      syncItemToCloud(updated, 'donation');
       showToast(`Pickup claimed for "${target.title}". Head to ${target.location}!`);
     }
   }
 
   function handleReleaseDonation(id) {
     const target = donations.find((d) => d.id === id);
-    setDonations((prev) =>
-      prev.map((d) =>
-        d.id === id
-          ? { ...d, status: 'unclaimed', claimedBy: null, dispatchedTo: null, claimedAt: null }
-          : d
-      )
-    );
     if (target) {
+      const updated = {
+        ...target,
+        status: 'unclaimed',
+        claimedBy: null,
+        dispatchedTo: null,
+        claimedAt: null
+      };
+      setDonations((prev) => prev.map((d) => (d.id === id ? updated : d)));
+      syncItemToCloud(updated, 'donation');
       showToast(`Released pickup for "${target.title}" back to the board.`, 'neutral');
     }
   }
 
   function handleDeliverDonation(id) {
     const target = donations.find((d) => d.id === id);
-    setDonations((prev) =>
-      prev.map((d) =>
-        d.id === id ? { ...d, status: 'delivered', deliveredAt: Date.now() } : d
-      )
-    );
-    setCelebratingId(id);
     if (target) {
+      const updated = { ...target, status: 'delivered', deliveredAt: Date.now() };
+      setDonations((prev) => prev.map((d) => (d.id === id ? updated : d)));
+      syncItemToCloud(updated, 'donation');
       const co2 = Math.round(target.quantity * 2.5);
       showToast(
         `Delivered! +${target.quantity} meals saved & +${co2} kg CO₂ prevented.`,
         'dispatch'
       );
     }
+    setCelebratingId(id);
   }
 
   function handleAddNeed(newNeed) {
     setNeeds((prev) => [newNeed, ...prev]);
+    syncItemToCloud(newNeed, 'need');
     showToast(`Added ${newNeed.organization} (${newNeed.mealsNeeded} meals) to Live Rescue Map.`);
   }
 
   function handleToggleNeedFulfilled(id) {
     const target = needs.find((n) => n.id === id);
-    setNeeds((prev) =>
-      prev.map((n) =>
-        n.id === id
-          ? { ...n, status: n.status === 'fulfilled' ? 'open' : 'fulfilled' }
-          : n
-      )
-    );
     if (target) {
+      const updated = {
+        ...target,
+        status: target.status === 'fulfilled' ? 'open' : 'fulfilled'
+      };
+      setNeeds((prev) => prev.map((n) => (n.id === id ? updated : n)));
+      syncItemToCloud(updated, 'need');
       showToast(
         target.status === 'fulfilled'
           ? `Reopened request for ${target.organization}.`
@@ -276,7 +312,7 @@ export default function App() {
             <Sparkles className="h-3.5 w-3.5 text-gold-400" />
             <span>
               <strong className="font-display text-sm text-ink">FeastRelay</strong>
-              {' '}· Zero-backend festive food rescue · Impact factors: ~2.5 kg CO₂e &amp; ~1,000 L water / meal.
+              {' '}· AWS Amplify + Lambda + DynamoDB · Impact factors: ~2.5 kg CO₂e &amp; ~1,000 L water / meal.
             </span>
           </div>
           <button
@@ -299,21 +335,19 @@ export default function App() {
           className="fixed bottom-5 right-5 left-5 sm:left-auto z-50 animate-enter sm:max-w-md"
         >
           <div
-            className={`flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm font-medium backdrop-blur-xl ${
-              toast.tone === 'dispatch'
+            className={`flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm font-medium backdrop-blur-xl ${toast.tone === 'dispatch'
                 ? 'border-gold-400/55 bg-gradient-to-r from-[#121e18]/95 to-[#1f180b]/95 text-ink shadow-[0_0_32px_-6px_rgba(245,158,11,0.55)]'
                 : toast.tone === 'neutral'
-                ? 'border-white/15 bg-[#131b17]/95 text-ink-muted shadow-2xl'
-                : 'border-emerald-500/45 bg-[#0f1d16]/95 text-ink shadow-[0_0_28px_-6px_rgba(16,185,129,0.45)]'
-            }`}
+                  ? 'border-white/15 bg-[#131b17]/95 text-ink-muted shadow-2xl'
+                  : 'border-emerald-500/45 bg-[#0f1d16]/95 text-ink shadow-[0_0_28px_-6px_rgba(16,185,129,0.45)]'
+              }`}
           >
             {toast.tone === 'dispatch' ? (
               <Zap className="h-4 w-4 text-gold-400 fill-gold-400 shrink-0 mt-0.5" />
             ) : (
               <CheckCircle2
-                className={`h-4 w-4 shrink-0 mt-0.5 ${
-                  toast.tone === 'neutral' ? 'text-ink-muted' : 'text-emerald-glow'
-                }`}
+                className={`h-4 w-4 shrink-0 mt-0.5 ${toast.tone === 'neutral' ? 'text-ink-muted' : 'text-emerald-glow'
+                  }`}
               />
             )}
             <span className="flex-1 leading-snug">{toast.message}</span>
